@@ -269,7 +269,7 @@ Las tres comunicaciones exigen un \textit{lander} en un punto apto, así que cua
 
 \subsection{Ejecución y análisis con el nuevo dominio}
 
-Resultados en la Tabla~\ref{tab:parte4}, con la misma configuración que en la parte 3 (plan en la Figura~\ref{fig:plan4}, anexo A).
+Resultados en la Tabla~\ref{tab:parte4}, con la configuración de la parte 3 (planes en las Figuras~\ref{fig:plan4} y~\ref{fig:plan4bfws}, anexo A).
 
 \begin{table}[H]
 \caption{Resultados de los planificadores en el caso de prueba de la parte 4}
@@ -290,7 +290,7 @@ BFWS & 18 & 8 / 1 / 2 & 273 & 156 & 206 & 0,8 \\
 
 Los dos planes tienen la misma estructura: los \textit{rovers} van a waypoint5, remolcan el \textit{lander} hasta waypoint0 (quedan en b0), recargan y se reparten las tareas. Solo cambian el orden de las tareas y el de los \textit{rovers} en tow-lander, que se instancia dos veces por ser simétrico. No hay recargas ni comunicaciones hasta que el \textit{lander} está en el punto apto: los elementos nuevos funcionan como se esperaba.
 
-\textbf{¿Hay movimientos innecesarios? ¿Es óptimo?} No. Con coste 1 por acción, cualquier plan válido necesita al menos 7 acciones para los objetivos, 5 para llevar el \textit{lander} a waypoint0 (dos movimientos por \textit{rover} y el remolque, que les agotan la batería), 2 recargas y 4 movimientos: 18. Los dos planes tienen 18, así que son óptimos. Lo demuestra la cota, no el planificador, que no es un algoritmo óptimo (apartado 3.3); los dos son completos y aquí solo se diferencian en eficiencia.
+\textbf{¿Hay movimientos innecesarios? ¿Es óptimo?} No. Con coste 1 por acción, cualquier plan válido necesita al menos 7 acciones para los objetivos, 5 para llevar el \textit{lander} a waypoint0 (dos movimientos por \textit{rover} y el remolque, que les agotan la batería), 2 recargas y 4 movimientos: 18. Los dos planes tienen 18, así que son óptimos. Lo demuestra la cota, no el planificador, que no es un algoritmo óptimo (apartado 3.3); los dos son completos y aquí solo difieren en eficiencia.
 
 Hay 273 acciones instanciadas, más que en el caso 2.2 (156), sobre todo por tow-lander, que admite hasta $2 \times 10 \times 3 \times 3 = 180$ instancias (2 órdenes de \textit{rovers}, 10 tramos y 3 niveles por batería). FF estima 15 acciones, porque sin borrados no cuenta las recargas ni la vuelta desde waypoint3, y lama-first encuentra 36 estados sin salida. Aun así, las cifras son del orden del caso 2.1 y BFWS (con 1-BFWS) también llega al óptimo, porque el caso apenas deja decisiones abiertas: cada tarea tiene un solo \textit{rover} posible y la estrella fija las rutas.
 
@@ -300,10 +300,6 @@ Hay 273 acciones instanciadas, más que en el caso 2.2 (156), sobre todo por tow
 \section{Dificultades encontradas}
 % ---------------------------------------------------------------------------
 En el apartado 4.4, a uno de los integrantes BFWS no se le lanzaba desde VS Code y daba el error «There is no endpoint service defined for BFWS: Best-First Width Search». Lo resolvió escribiendo «Dual», la variante que pide el enunciado, en la lista de planificadores y eligiendo la primera opción de BFWS que apareció.
-
-\begin{pendiente}
-Añadir las dificultades del resto del equipo, si las hay.
-\end{pendiente}
 
 % ---------------------------------------------------------------------------
 \section*{Referencias}
@@ -342,11 +338,7 @@ UNIR. (s.f.). \textit{Tema 8. Sistemas basados en STRIPS} [Material de la asigna
 \section*{Declaración de uso de IA}
 % ---------------------------------------------------------------------------
 
-Se ha utilizado Gemini (Google) como apoyo para diseñar y revisar las modificaciones en PDDL 1.2 del fichero rovers\_parte4\_dominio.pddl y para estructurar la redacción de los apartados 4.1 y 4.2. El equipo ha configurado el entorno en Visual Studio Code, ha validado el dominio con los dos planificadores de referencia y ha revisado íntegramente el código y la documentación.
-
-\begin{pendiente}
-Pendiente de completar con el resto del uso de IA.
-\end{pendiente}
+Se ha utilizado Gemini (Google) como apoyo para diseñar y revisar las modificaciones en PDDL 1.2 del fichero rovers\_parte4\_dominio.pddl y para estructurar la redacción de los apartados 4.1 y 4.2, y Claude (Anthropic) como ayuda en la redacción de los distintos apartados de la memoria y para crear las imágenes y diagramas. Las ideas, respuestas, observaciones y conclusiones son del equipo, que ha configurado el entorno en Visual Studio Code, ha validado el dominio con los dos planificadores de referencia y ha revisado todo el código y todo lo escrito.
 
 % ---------------------------------------------------------------------------
 % Anexos (no cuentan para la extension)
@@ -354,6 +346,8 @@ Pendiente de completar con el resto del uso de IA.
 \clearpage
 \appendix
 \renewcommand{\thesection}{\Alph{section}}
+\section*{Anexos}
+
 \section{Capturas de la ejecución de los planificadores}
 
 
@@ -415,6 +409,13 @@ Pendiente de completar con el resto del uso de IA.
 \includegraphics[width=0.75\textwidth]{img/punto4_plan.png}
 \caption{Plan de lama-first para el caso de prueba de la parte 4 (18 acciones). Abajo, las acciones de cada rover.}
 \label{fig:plan4}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\textwidth]{img/punto4_plan_bfws.png}
+\caption{Plan de BFWS-dual-ff-parser para el caso de prueba de la parte 4 (18 acciones). Abajo, las acciones de cada rover.}
+\label{fig:plan4bfws}
 \end{figure}
 
 
