@@ -1,0 +1,114 @@
+% Mapa del caso de prueba del apartado 4.3 (estado inicial)
+% Compilar con: xelatex caso43.tex && pdfcrop --margins 6 caso43.pdf caso43.pdf
+\documentclass{article}
+\usepackage[a4paper,landscape,margin=1cm]{geometry}
+\usepackage{tikz}
+\pagestyle{empty}
+\usepackage{fontspec}
+\setmainfont{Carlito}
+\usetikzlibrary{calc}
+
+\definecolor{ink}{HTML}{2B2B2B}
+\definecolor{edge}{HTML}{9A9A9A}
+\definecolor{apto}{HTML}{2E7D4F}
+\definecolor{aptofill}{HTML}{E4F1E8}
+\definecolor{noapto}{HTML}{A93226}
+\definecolor{noaptofill}{HTML}{F7E4E1}
+\definecolor{soil}{HTML}{A47148}
+\definecolor{rock}{HTML}{8C939B}
+
+\tikzset{
+  wp/.style={circle, draw=ink, line width=0.8pt, fill=white, minimum size=1.75cm,
+             inner sep=1pt, align=center, font=\small},
+  wpapto/.style={wp, draw=apto, line width=1.6pt, fill=aptofill},
+  wpno/.style={wp, draw=noapto, line width=1.6pt, fill=noaptofill},
+  tramo/.style={edge, line width=2pt},
+  note/.style={font=\footnotesize, align=center, text=ink},
+  % iconos de linea
+  rover/.pic={
+    \draw[ink, line width=0.7pt, fill=white] (-0.3,0) rectangle (0.3,0.2);
+    \foreach \x in {-0.2,0,0.2} \draw[ink, fill=ink] (\x,-0.03) circle (0.06);
+    \draw[ink, line width=0.7pt] (0.16,0.2) -- (0.16,0.38);
+    \draw[ink, fill=ink] (0.1,0.38) rectangle (0.24,0.45);
+  },
+  lander/.pic={
+    \draw[ink, line width=0.7pt, fill=white] (-0.26,0) -- (0.26,0) -- (0.18,0.24) -- (-0.18,0.24) -- cycle;
+    \draw[ink, line width=0.7pt] (-0.2,0) -- (-0.34,-0.24) (0.2,0) -- (0.34,-0.24)
+                                 (-0.42,-0.24) -- (-0.26,-0.24) (0.26,-0.24) -- (0.42,-0.24)
+                                 (0,0.24) -- (0,0.4);
+    \draw[ink, line width=0.7pt] (-0.12,0.46) arc (180:360:0.12);
+  },
+  soilicon/.pic={
+    \draw[ink, line width=0.6pt, fill=soil] (-0.26,0) arc (180:0:0.26) -- cycle;
+  },
+  rockicon/.pic={
+    \draw[ink, line width=0.6pt, fill=rock, line join=round]
+      (-0.26,0) -- (-0.18,0.2) -- (0.04,0.26) -- (0.26,0.1) -- (0.2,0) -- cycle;
+  },
+  target/.pic={
+    \draw[ink, line width=0.7pt] (0,0) circle (0.24) (0,0) circle (0.11);
+    \fill[ink] (0,0) circle (0.035);
+    \draw[ink, line width=0.7pt] (-0.34,0) -- (-0.18,0) (0.18,0) -- (0.34,0)
+                                 (0,-0.34) -- (0,-0.18) (0,0.18) -- (0,0.34);
+  },
+}
+
+\begin{document}
+\begin{tikzpicture}
+
+% --- tramos (estrella) y nodos encima ---
+\coordinate (c0) at (0,0);
+\coordinate (c1) at (-5,0);
+\coordinate (c2) at (-2.7,2.5);
+\coordinate (c3) at (2.7,2.5);
+\coordinate (c4) at (5,0);
+\coordinate (c5) at (0,-2.5);
+\foreach \n in {1,...,5} \draw[tramo] (c0) -- (c\n);
+\node[wpapto] (w0) at (c0) {waypoint0\\[-1pt]{\scriptsize\bfseries\color{apto}apto}};
+\node[wp]     (w1) at (c1) {waypoint1};
+\node[wp]     (w2) at (c2) {waypoint2};
+\node[wp]     (w3) at (c3) {waypoint3};
+\node[wp]     (w4) at (c4) {waypoint4};
+\node[wpno]   (w5) at (c5) {waypoint5\\[-1pt]{\scriptsize\bfseries\color{noapto}no apto}};
+
+% --- rovers en waypoint1 ---
+\pic at (-5.75,-1.25) {rover};
+\node[note, anchor=north] at (-5.75,-1.42) {\textbf{rover0}\\roca, cámara\\batería 3/3};
+\pic at (-4.25,-1.25) {rover};
+\node[note, anchor=north] at (-4.25,-1.42) {\textbf{rover1}\\suelo\\batería 3/3};
+
+% --- muestras ---
+\pic at (-4.1,2.45) {soilicon};
+\node[note, anchor=north] at (-4.1,2.3) {suelo};
+\pic at (4.1,2.42) {rockicon};
+\node[note, anchor=north] at (4.1,2.3) {roca};
+
+% --- lander en waypoint5 ---
+\pic at (1.45,-2.5) {lander};
+\node[note, anchor=north] at (1.45,-2.82) {lander\\general};
+
+% --- objective0 visible desde waypoint4 ---
+\pic at (6.2,2.4) {target};
+\node[note, anchor=south] at (6.2,2.78) {\textbf{objective0}};
+\draw[ink, dashed, line width=0.7pt] (5.4,0.72) -- (6.05,2.03);
+\node[note, anchor=west, font=\scriptsize] at (5.85,1.3) {visible\_from};
+
+% --- leyenda y objetivos ---
+\begin{scope}[shift={(-6.3,-4.6)}]
+  \draw[tramo] (0,0) -- (0.8,0);
+  \node[note, anchor=west, align=left] at (0.95,0) {tramo navegable y visible en ambos sentidos\\para rover0 y rover1};
+  \draw[ink, dashed, line width=0.7pt] (0,-0.75) -- (0.8,-0.75);
+  \node[note, anchor=west, align=left] at (0.95,-0.75) {visibilidad de objective0};
+  \node[circle, draw=apto, line width=1.4pt, fill=aptofill, minimum size=0.42cm] at (0.4,-1.4) {};
+  \node[note, anchor=west, align=left] at (0.95,-1.4) {apto: tiene suitable\_for\_lander};
+\end{scope}
+\node[draw=ink, line width=0.6pt, rounded corners=2pt, inner sep=5pt,
+      anchor=north west, font=\footnotesize, align=left, text=ink]
+  at (2.4,-4.2)
+  {\textbf{Objetivos}\\
+   comunicar el suelo de waypoint2\\
+   comunicar la roca de waypoint3\\
+   comunicar una imagen high\_res de objective0};
+
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,445 @@
+% Memoria de la Actividad 2 (Grupal): Planificacion para un rover marciano
+% Compilar desde esta carpeta con: latexmk memoria.tex
+% (informe/latexmkrc usa XeLaTeX con la fuente Carlito, equivalente metrico de Calibri,
+% y deja el PDF en ../entrega/memoria.pdf y los auxiliares en build/).
+%
+% Formato exigido por la rubrica: Calibri o similar, 12 pt, interlineado 1,5,
+% entrega en PDF y como maximo 8 paginas sin contar caratula ni apendices.
+
+\documentclass[12pt,a4paper]{article}
+
+\usepackage{fontspec}
+\setmainfont{Carlito}
+\usepackage[spanish,es-tabla,es-noshorthands]{babel}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage[most]{tcolorbox}
+\usepackage[labelfont=bf,textfont=it,labelsep=period,justification=centering]{caption}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+
+\setlist{itemsep=0pt,topsep=2pt,parsep=0pt}
+\setlength{\headheight}{15pt}
+\setlength{\emergencystretch}{2em}
+\captionsetup[table]{position=top,justification=raggedright,singlelinecheck=false}
+% Permite cortar la linea despues de un guion bajo (suitable_for_lander, etc.)
+\DeclareRobustCommand{\_}{\textunderscore\allowbreak}
+
+% Titulos numerados con punto: "3.1. Analisis del caso 2.1"
+\makeatletter
+\def\@seccntformat#1{\csname the#1\endcsname.\quad}
+\makeatother
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Razonamiento y Planificación Automática}
+\fancyhead[R]{\small Actividad 2 (Grupal)}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  columns=fullflexible,
+  keepspaces=true,
+  frame=single,
+  breaklines=true,
+}
+
+% Cabeceras de tabla en varias lineas
+\newcommand{\hd}[1]{\textbf{\begin{tabular}[b]{@{}c@{}}#1\end{tabular}}}
+
+% Recuadro para los apartados que faltan por redactar. Quitar antes de entregar.
+\newtcolorbox{pendiente}{
+  colback=yellow!8,colframe=orange!75!black,fonttitle=\bfseries\small,
+  title={PENDIENTE},fontupper=\small,before skip=4pt,after skip=4pt
+}
+
+\begin{document}
+
+% ---------------------------------------------------------------------------
+% Caratula (no cuenta para la extension)
+% ---------------------------------------------------------------------------
+\begin{titlepage}
+\centering
+\vspace*{\fill}
+{\large Razonamiento y Planificación Automática\par}
+\vspace{1cm}
+{\LARGE\bfseries Actividad 2 (Grupal):\\ Planificación para un \textit{rover} marciano\par}
+\vspace{1.5cm}
+{\large
+Adrián Fernández Vela\\[0.2em]
+Asier Faraig Artiga\\[0.2em]
+Sergio González de la Lama\\[0.2em]
+Sergio Crespo Muñoz\par}
+\vspace{1cm}
+{\large \today\par}
+\vspace*{\fill}
+\end{titlepage}
+
+\setcounter{page}{1}
+
+% ---------------------------------------------------------------------------
+\section{Instalación y prueba del entorno de desarrollo y conceptos básicos}
+% ---------------------------------------------------------------------------
+\subsection{Entorno de desarrollo}
+
+Se ha seguido la configuración del apéndice del enunciado: Visual Studio Code (Microsoft, 2024) con la extensión PDDL de Jan Dolejsi (Dolejsi, 2024), que envía el dominio y el problema a un servicio remoto. Se da de alta con Ctrl+Alt+P el servicio \url{https://solver.planning.domains:5001/package}, del que solo se usan lama-first y BFWS-dual-ff-parser, y se lanza el planificador con Alt+P, sin opciones. Las capturas se tomaron en editor.planning.domains, que usa el mismo servicio (Figura~\ref{fig:p1sel}; traza completa en la Figura~\ref{fig:p1traza}, anexo A).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.66\textwidth]{img/punto1_figura1.jpg}
+\caption{Problema inicial en editor.planning.domains. Izquierda: selección de dominio, problema y planificador. Derecha: plan de 12 acciones devuelto por lama-first.}
+\label{fig:p1sel}
+\end{figure}
+
+El problema base (rovers\_problema.pddl, del dominio Rovers de la IPC-5; Gerevini et al., 2006) tiene tres particularidades (Figura~\ref{fig:p1mapa}). navigate-bat pide can\_traverse y visible, y los can\_traverse solo forman la cadena waypoint0 – waypoint3 – waypoint1 – waypoint2. rover0 parte de b2 (máximo b4), así que tiene dos movimientos, y solo puede recargar en waypoint2, junto al \textit{lander}. Y no existe (visible waypoint2 waypoint2), así que no puede transmitir desde donde recarga.
+
+\subsection{Encadenamiento hacia delante: acciones aplicables en el estado inicial}
+
+Siguiendo el tema 8 (UNIR, s.f.), con la notación de STRIPS (Fikes y Nilsson, 1971) en PDDL 1.2 (McDermott et al., 1998), un operador es aplicable en $S$ si $PC(Op) \subseteq S$. Se fijan primero los parámetros con los predicados estáticos (can\_traverse, visible, lower, supports\ldots) y después se comprueban los dinámicos; por la asunción de mundo cerrado, lo que no está en $s_0$ es falso. Un script que evalúa las 3.865 combinaciones de parámetros confirma que solo 4 son aplicables (Tabla~\ref{tab:p1delante}).
+
+\begin{table}[H]
+\caption{Acciones instanciadas aplicables en el estado inicial}
+\label{tab:p1delante}
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{6.4cm}X@{}}
+\toprule
+\textbf{Acción instanciada} & \textbf{Por qué se cumple $PC(Op) \subseteq s_0$} \\
+\midrule
+(navigate-bat rover0 waypoint1 waypoint2 bat0 b4 b2 b1) & rover0 está en waypoint1, hay can\_traverse y visible hacia waypoint2, la batería está en b2 y existe (lower b1 b2). \\
+(navigate-bat rover0 waypoint1 waypoint3 bat0 b4 b2 b1) & Lo mismo, hacia waypoint3. \\
+(sample\_rock rover0 rover0store waypoint1) & Hay roca en waypoint1, rover0 puede analizar roca y rover0store está vacío. \\
+(calibrate rover0 camera0 objective1 waypoint1) & camera0 va en rover0, se calibra con objective1 y este se ve desde waypoint1. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+El resto falla por una precondición: waypoint0 no es transitable desde waypoint1, recharge pide estar en waypoint2, drop un almacén lleno, take\_image una cámara calibrada y las communicate\_* datos que aún no existen. Coger la roca es aplicable aunque ninguna meta la pide: es el inconveniente de ir hacia delante, con 50 hechos en $s_0$ y solo 3 en la meta.
+
+\subsection{Encadenamiento hacia atrás: acciones relevantes para el objetivo}
+
+Son relevantes los operadores que añaden algún átomo de la meta $G$ y no eliminan ninguno. Solo lo cumplen las tres communicate\_*, una por cada átomo de $G$; sus efectos quitan y reponen available y channel\_free, que no están en $G$. Todos los parámetros quedan fijados salvo ?x, el punto desde el que se transmite, que (visible ?x waypoint2) reduce a waypoint0, waypoint1 o waypoint3: 3 acciones × 3 posiciones = 9 instancias, que el script también confirma. Por ejemplo, (communicate\_soil\_data rover0 general waypoint2 ?x waypoint2) deja como submetas (have\_soil\_analysis rover0 waypoint2) y (at rover0 ?x). Hay más opciones que hacia delante (9 frente a 4), pero todas apuntan a la meta. Además, no todo estado regresado es consistente: regresar el suelo con ?x = waypoint1 y la roca con ?x = waypoint3 pide al \textit{rover} estar en dos sitios a la vez, un mutex que hay que descartar.
+
+\subsection{Ejecución del planificador sobre el problema base}
+
+\textbf{lama-first} es la primera iteración de LAMA (Richter y Westphal, 2010) sobre Fast Downward (Helmert, 2006): una búsqueda voraz perezosa con las heurísticas FF (Hoffmann y Nebel, 2001) y de \textit{landmarks} en colas alternadas, que para en el primer plan. \textbf{BFWS-dual-ff-parser} (Lipovetzky y Geffner, 2017a, 2017b) prioriza los estados con menos metas pendientes y con algún hecho nuevo (novedad), y solo pasa a una búsqueda completa si 1-BFWS fracasa, algo que nunca hizo falta.
+
+Los dos devuelven un plan de 12 acciones, el óptimo (Tabla~\ref{tab:resultados}). El traductor de lama-first deja 61 de los 82 operadores en 14 variables SAS+; FF y \textit{landmarks} bajan a la par de 9 a 1, con una meseta entre las expansiones 14 y 41, y hay 38 estados sin salida, como rover0 en b0 lejos de waypoint2. En BFWS, las líneas -{}-[\#g / \#r]-{}- muestran las metas pendientes bajando de 3 a 0. El plan de lama-first calibra, fotografía objective1 y transmite desde waypoint1; en waypoint2 coge el suelo, hace drop y recarga hasta b4, porque con b1 no llegaría a waypoint3; y en waypoint3 coge la roca y comunica los dos análisis. Son 3 movimientos y 1 recarga, ninguno de sobra. BFWS sigue el mismo recorrido en otro orden y expande más nodos (113 frente a 44), pero genera menos y acaba antes.
+
+% ---------------------------------------------------------------------------
+\section{Modificación del estado inicial y objetivos}
+% ---------------------------------------------------------------------------
+Solo se modifica el fichero de problema. Cada caso parte del problema inicial por separado, todo lo añadido va comentado en el fichero y las líneas originales no se tocan (Tabla~\ref{tab:p2}). Los dos ficheros se leen sin errores con ambos planificadores.
+
+\begin{table}[H]
+\caption{Cambios introducidos en los problemas de la parte 2}
+\label{tab:p2}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}p{8.6cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Caso} & \textbf{Líneas añadidas} & \textbf{Motivo} \\
+\midrule
+2.1 & waypoint4, con visible y can\_traverse hacia waypoint1 y waypoint2 en ambos sentidos & navigate-bat exige los dos; ir y volver. \\
+ & (at\_soil\_sample waypoint4), (at\_rock\_sample waypoint4) & Lo pide el enunciado. \\
+ & Metas: comunicar las dos muestras de waypoint4 y (at rover0 waypoint1) & Se mantienen las tres originales. \\
+\midrule
+2.2 & rover1, camera1 y bat1, sin almacén; en waypoint1, available, equipped\_for\_imaging y los seis can\_traverse de rover0 & Solo se mueve y hace fotos; available lo exigen navigate-bat y communicate\_*. \\
+ & camera1 admite colour, high\_res y low\_res y se calibra con objective0 y objective1 & camera0 no admite low\_res. \\
+ & (battery\_installed rover1 bat1 b4 b2) & Nivel b2, como pide el enunciado. \\
+ & Metas: las 6 muestras y las 6 fotos (2 objetivos × 3 modos) & 12 metas, incluidas las originales. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Nuevo waypoint con muestras de suelo y roca}
+
+waypoint4 se conecta con waypoint1, donde empieza y termina rover0, y con waypoint2, donde está el \textit{lander}: al volver puede recargar y, como waypoint4 ve a waypoint2, comunicar sin moverse (Figura~\ref{fig:p2mapa}, anexo A). No se añade visible\_from porque no se piden fotos desde allí. (at rover0 waypoint1) ya es cierta en $s_0$: no se consigue, se conserva, y obliga a volver (apartado 3.1).
+
+\subsection{Segundo rover para fotografías}
+
+Las seis muestras solo las puede tomar rover0, las fotos en low\_res solo rover1 y las de colour y high\_res cualquiera de los dos. No se fija ningún reparto en las metas, porque decidirlo es tarea del planificador (apartado 3.2). Como objective0 se ve desde los cuatro \textit{waypoints}, rover1 puede recalibrar donde esté tras cada foto.
+
+% ---------------------------------------------------------------------------
+\section{Ejecución y evaluación del planificador}
+% ---------------------------------------------------------------------------
+
+Como lama-first y BFWS no garantizan el óptimo, se ha calculado con una búsqueda en anchura (BFS) en Python, que con costes unitarios da el plan más corto (Tabla~\ref{tab:resultados}).
+
+\begin{table}[H]
+\caption{Resultados de los planificadores frente al plan óptimo}
+\label{tab:resultados}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llrcrrrr@{}}
+\toprule
+\hd{Caso} & \hd{Planificador} & \hd{Plan} & \hd{Mov. /\\recargas} & \hd{Acciones\\instanciadas} & \hd{Nodos\\expandidos} & \hd{Nodos\\generados} & \hd{Tiempo\\(ms)} \\
+\midrule
+\textbf{Caso inicial} & lama-first & 12 & 3 / 1 & 61 & 44 & 230 & 1,1 \\
+ & BFWS & 12 & 3 / 1 & 82 & 113 & 166 & 0,5 \\
+ & \textit{Óptimo (*)} & \textit{12} & \textit{3 / 1} & \textit{—} & \textit{27.439} & \textit{42.616} & \textit{1.800} \\
+\midrule
+\textbf{Caso 2.1} & lama-first & 20 & 5 / 1 & 90 & 72 & 404 & 1,7 \\
+ & BFWS & 20 & 5 / 1 & 118 & 181 & 369 & 1,3 \\
+ & \textit{Óptimo (*)} & \textit{20} & \textit{5 / 1} & \textit{—} & \textit{1.845.671} & \textit{2.505.784} & \textit{155.900} \\
+\midrule
+\textbf{Caso 2.2} & lama-first & 40 & 4 / 1 & 156 & 11.572 & 178.632 & 191,8 \\
+ & BFWS & \textbf{45} & \textbf{8 / 2} & 156 & 393 & 772 & 3,2 \\
+ & \textit{Óptimo (*)} & \textit{40} & \textit{4 / 1} & \textit{—} & \textit{$>$ 2.054.428} & \textit{$>$ 4.000.000} & \textit{$>$ 405.200} \\
+\bottomrule
+\end{tabular}
+
+\vspace{3pt}
+\begin{minipage}{\linewidth}
+\footnotesize\itshape
+(*) Óptimo calculado con BFS. En el 2.2 la BFS se detuvo a los 4.000.000 de estados; el óptimo de 40 es una cota inferior (18 acciones de fotos, 12 de muestras, 5 drop, 4 movimientos y 1 recarga) que alcanza lama-first. lama-first cuenta las acciones tras su preprocesado y BFWS todas las instanciadas.
+\end{minipage}
+\end{table}
+
+\subsection{Análisis del caso 2.1}
+
+Los dos encuentran el óptimo, 20 acciones con 5 movimientos y 1 recarga, por el mismo recorrido, waypoint1 $\rightarrow$ 4 $\rightarrow$ 2 $\rightarrow$ 1 $\rightarrow$ 3 $\rightarrow$ 1, y solo cambia el orden de algunas comunicaciones (Figuras~\ref{fig:lama21} y~\ref{fig:bfws21}, anexo A). Frente al caso inicial se añaden ir a waypoint4 y volver, dos muestras con sus comunicaciones y dos drop. \textbf{No hay movimientos innecesarios}: a waypoint3 solo se llega desde waypoint1 o waypoint0 y hay que terminar en waypoint1. La BFS pasa de 42.616 a 2.505.784 estados generados (59 veces más), pero los planificadores apenas lo notan: lama-first pasa de 230 a 404 nodos generados y BFWS de 166 a 369, en menos de 2 ms. Que el plan sea óptimo es, aun así, una coincidencia favorable: FF estima 14 acciones frente a 20, porque no cuenta los drop, la recarga ni la vuelta, y lama-first llega a 31 estados sin salida. En BFWS el contador de objetivos empieza en 5 y no en 6, porque terminar en waypoint1 ya se cumple al principio.
+
+\subsection{Análisis del caso 2.2}
+
+Con 12 metas, \textbf{lama-first} encuentra el óptimo, 40 acciones (Figuras~\ref{fig:lama22} y~\ref{fig:bfws22}): rover1 hace 12 sin moverse de waypoint1 y rover0 las 28 restantes por el recorrido más corto, con una recarga. Lo paga en esfuerzo: 11.572 nodos expandidos, 178.632 generados, 18.448 estados sin salida y 0,19 s, con la heurística estancada en 9 durante más de 11.000 expansiones. \textbf{BFWS} tarda 3 ms (393 expandidos y 772 generados), pero devuelve 45 acciones: como reduce los objetivos de uno en uno, tras tomar la roca de waypoint2 vuelve a comunicarla en vez de recoger el suelo que tiene al lado, va tres veces a waypoint2 y tiene que recargar otra vez.
+
+\textbf{¿Utiliza el plan el rover1 de la mejor forma posible?} Los dos lo usan, y el de lama-first es el mejor posible en acciones, porque una foto cuesta 3 la haga quien la haga. Pero ninguno reparte bien el trabajo: en una misión real, rover1 haría las seis fotos mientras rover0 recoge las muestras. En PDDL 1.2 no hay acciones en paralelo y el coste es el número de acciones, así que repartir no mejora el coste.
+
+\subsection{Conclusiones}
+
+Los dos planificadores son voraces: ordenan los nodos por la heurística sin sumar el coste acumulado $g$, así que no son óptimos. FF resuelve el problema relajado sin borrados (Hoffmann y Nebel, 2001), así que no ve la batería, el almacén ni la vuelta; no es admisible, y aunque lo fuera, una búsqueda voraz no garantizaría el óptimo, como sí haría A* con una heurística admisible. Los \textit{landmarks} de LAMA (Richter y Westphal, 2010) le guían mejor, y en el 2.2 llega al óptimo expandiendo 30 veces más nodos que BFWS. BFWS (Lipovetzky y Geffner, 2017a) poda los estados sin novedad y avanza objetivo a objetivo: es mucho más rápido, pero sus decisiones voraces cuestan acciones cuando hay margen para ordenar tareas. Se cambia eficiencia por calidad del plan; para el óptimo haría falta un planificador óptimo, y para usar los dos \textit{rovers} a la vez, acciones durativas de PDDL 2.1.
+
+% ---------------------------------------------------------------------------
+\section{Modificación del dominio}
+% ---------------------------------------------------------------------------
+
+\subsection{Descripción de las modificaciones en el dominio}
+
+El dominio rovers\_parte4\_dominio.pddl extiende Rover-battery para que solo algunos \textit{waypoints} admitan un \textit{lander} y para que dos \textit{rovers} puedan remolcarlo. Todos los cambios son PDDL 1.2 y no dependen del número ni del nombre de los \textit{rovers} y \textit{landers} del problema (Tabla~\ref{tab:modificaciones}).
+
+\begin{table}[!htbp]
+\caption{Modificaciones introducidas en el dominio rovers\_parte4\_dominio.pddl}
+\label{tab:modificaciones}
+\centering
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{2.6cm}X@{}}
+\toprule
+\textbf{Elemento PDDL} & \textbf{Tipo de cambio} & \textbf{Sección / Operador} & \textbf{Función en el dominio} \\
+\midrule
+\textbf{:equality} & Añadido & :requirements & Habilita (not (= ?r1 ?r2)) en PDDL 1.2 sin predicados auxiliares. \\
+\textbf{suitable\_for\_lander} & Nuevo predicado & :predicates & Marca los waypoints físicamente aptos para operar cualquier lander. \\
+\textbf{(suitable\_for\_lander ?w)} & Nueva precondición & recharge & Impide recargar baterías si el lander no está en un punto apto. \\
+\textbf{(suitable\_for\_lander ?y)} & Nueva precondición & communicate\_* (3 op.) & Impide transmitir suelo, roca o imágenes desde un punto no apto. \\
+\textbf{tow-lander} & Nuevo operador & :action & Remolca un lander entre dos rovers distintos consumiendo batería de ambos. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+suitable\_for\_lander es un predicado, como las demás propiedades del terreno, y es precondición de recharge y de las tres communicate\_*. tow-lander exige dos \textit{rovers} distintos, (not (= ?r1 ?r2)), los tres vehículos en ?y y los dos \textit{rovers} disponibles, con visible y can\_traverse hacia ?z y con carga; los mueve a ?z y baja un nivel la batería de cada uno. No exige (suitable\_for\_lander ?z), para que el \textit{lander} pueda atravesar puntos no aptos.
+
+\subsection{Fichero de dominio modificado (rovers\_parte4\_dominio.pddl)}
+
+El dominio se entrega comentado en rovers\_parte4\_dominio.pddl (tow-lander en el anexo B). Sin ningún suitable\_for\_lander el problema base no tiene solución, y declarándolo en waypoint2 los dos planificadores recuperan el plan de 12 acciones.
+
+\subsection{Caso de prueba (rovers\_parte4\_problema.pddl)}
+
+El caso (Figura~\ref{fig:caso43}) reproduce la situación del enunciado en la que interesa tener el \textit{lander} en un punto central: waypoint0, el centro de la estrella, es el único punto apto, y el \textit{lander} empieza en waypoint5. Los almacenes están vacíos y camera0 se calibra con objective0.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.56\textwidth]{img/caso43.pdf}
+\caption{Estado inicial y objetivos del caso de prueba}
+\label{fig:caso43}
+\end{figure}
+
+Las tres comunicaciones exigen un \textit{lander} en un punto apto, así que cualquier plan tiene que llevarlo a waypoint0 con tow-lander, con los dos \textit{rovers} en waypoint5. Ir y volver remolcando gasta los tres niveles de batería de cada \textit{rover}, que solo pueden recargar con el \textit{lander} ya en waypoint0. Sin tow-lander no hay solución, y sin las precondiciones suitable\_for\_lander no haría falta mover el \textit{lander}.
+
+\subsection{Ejecución y análisis con el nuevo dominio}
+
+Resultados en la Tabla~\ref{tab:parte4}, con la misma configuración que en la parte 3 (plan en la Figura~\ref{fig:plan4}, anexo A).
+
+\begin{table}[H]
+\caption{Resultados de los planificadores en el caso de prueba de la parte 4}
+\label{tab:parte4}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrcrrrr@{}}
+\toprule
+\hd{Planificador} & \hd{Plan} & \hd{navigate-bat / tow-lander\\/ recharge} & \hd{Acciones\\instanciadas} & \hd{Nodos\\expandidos} & \hd{Nodos\\generados} & \hd{Tiempo\\(ms)} \\
+\midrule
+lama-first & 18 & 8 / 1 / 2 & 268 & 61 & 340 & 1,6 \\
+BFWS & 18 & 8 / 1 / 2 & 273 & 156 & 206 & 0,8 \\
+\textit{Óptimo} & \textit{18} & \textit{8 / 1 / 2} & \textit{—} & \textit{—} & \textit{—} & \textit{—} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Los dos planes tienen la misma estructura: los \textit{rovers} van a waypoint5, remolcan el \textit{lander} hasta waypoint0 (quedan en b0), recargan y se reparten las tareas. Solo cambian el orden de las tareas y el de los \textit{rovers} en tow-lander, que se instancia dos veces por ser simétrico. No hay recargas ni comunicaciones hasta que el \textit{lander} está en el punto apto: los elementos nuevos funcionan como se esperaba.
+
+\textbf{¿Hay movimientos innecesarios? ¿Es óptimo?} No. Con coste 1 por acción, cualquier plan válido necesita al menos 7 acciones para los objetivos, 5 para llevar el \textit{lander} a waypoint0 (dos movimientos por \textit{rover} y el remolque, que les agotan la batería), 2 recargas y 4 movimientos: 18. Los dos planes tienen 18, así que son óptimos. Lo demuestra la cota, no el planificador, que no es un algoritmo óptimo (apartado 3.3); los dos son completos y aquí solo se diferencian en eficiencia.
+
+Hay 273 acciones instanciadas, más que en el caso 2.2 (156), sobre todo por tow-lander, que admite hasta $2 \times 10 \times 3 \times 3 = 180$ instancias (2 órdenes de \textit{rovers}, 10 tramos y 3 niveles por batería). FF estima 15 acciones, porque sin borrados no cuenta las recargas ni la vuelta desde waypoint3, y lama-first encuentra 36 estados sin salida. Aun así, las cifras son del orden del caso 2.1 y BFWS (con 1-BFWS) también llega al óptimo, porque el caso apenas deja decisiones abiertas: cada tarea tiene un solo \textit{rover} posible y la estrella fija las rutas.
+
+\textbf{Mejoras.} Romper la simetría de tow-lander con un predicado de orden entre \textit{rovers}, porque las instancias crecen con el cuadrado de su número; permitir comunicar desde la posición del \textit{lander}; probar un caso con el \textit{lander} a varios tramos o con varios puntos aptos, para comprobar el remolque a través de puntos no aptos; y, con acciones durativas de PDDL 2.1, que los \textit{rovers} trabajen en paralelo.
+
+% ---------------------------------------------------------------------------
+\section{Dificultades encontradas}
+% ---------------------------------------------------------------------------
+En el apartado 4.4, a uno de los integrantes BFWS no se le lanzaba desde VS Code y daba el error «There is no endpoint service defined for BFWS: Best-First Width Search». Lo resolvió escribiendo «Dual», la variante que pide el enunciado, en la lista de planificadores y eligiendo la primera opción de BFWS que apareció.
+
+\begin{pendiente}
+Añadir las dificultades del resto del equipo, si las hay.
+\end{pendiente}
+
+% ---------------------------------------------------------------------------
+\section*{Referencias}
+% ---------------------------------------------------------------------------
+\begingroup
+\singlespacing
+\setlength{\parindent}{-1.27cm}
+\setlength{\leftskip}{1.27cm}
+\setlength{\parskip}{2pt}
+
+Dolejsi, J. (2024). \textit{Planning Domain Description Language Support} [Extensión de Visual Studio Code]. Visual Studio Marketplace. \url{https://marketplace.visualstudio.com/items?itemName=jan-dolejsi.pddl}
+
+Fikes, R. E. y Nilsson, N. J. (1971). STRIPS: A new approach to the application of theorem proving to problem solving. \textit{Artificial Intelligence, 2}(3–4), 189–208. \url{https://doi.org/10.1016/0004-3702(71)90010-5}
+
+Gerevini, A., Dimopoulos, Y., Haslum, P. y Saetti, A. (2006). \textit{The International Planning Competition (IPC-5)}. ICAPS. \url{https://ipc06.icaps-conference.org/deterministic/}
+
+Helmert, M. (2006). The Fast Downward planning system. \textit{Journal of Artificial Intelligence Research, 26}, 191–246. \url{https://doi.org/10.1613/jair.1705}
+
+Hoffmann, J. y Nebel, B. (2001). The FF planning system: Fast plan generation through heuristic search. \textit{Journal of Artificial Intelligence Research, 14}, 253–302. \url{https://doi.org/10.1613/jair.855}
+
+Lipovetzky, N. y Geffner, H. (2017a). Best-first width search: Exploration and exploitation in classical planning. \textit{Proceedings of the AAAI Conference on Artificial Intelligence, 31}(1), 3590–3596. \url{https://doi.org/10.1609/aaai.v31i1.11027}
+
+Lipovetzky, N. y Geffner, H. (2017b). A polynomial planning algorithm that beats LAMA and FF. \textit{Proceedings of the International Conference on Automated Planning and Scheduling, 27}(1), 195–199. \url{https://doi.org/10.1609/icaps.v27i1.13822}
+
+McDermott, D., Ghallab, M., Howe, A., Knoblock, C., Ram, A., Veloso, M., Weld, D. y Wilkins, D. (1998). \textit{PDDL: The Planning Domain Definition Language, version 1.2} (Informe técnico CVC TR-98-003). Yale Center for Computational Vision and Control.
+
+Microsoft. (2024). \textit{Visual Studio Code}. \url{https://code.visualstudio.com/}
+
+Richter, S. y Westphal, M. (2010). The LAMA planner: Guiding cost-based anytime planning with landmarks. \textit{Journal of Artificial Intelligence Research, 39}, 127–177. \url{https://doi.org/10.1613/jair.2972}
+
+UNIR. (s.f.). \textit{Tema 8. Sistemas basados en STRIPS} [Material de la asignatura Razonamiento y Planificación Automática]. Universidad Internacional de La Rioja.
+
+\endgroup
+
+% ---------------------------------------------------------------------------
+\section*{Declaración de uso de IA}
+% ---------------------------------------------------------------------------
+
+Se ha utilizado Gemini (Google) como apoyo para diseñar y revisar las modificaciones en PDDL 1.2 del fichero rovers\_parte4\_dominio.pddl y para estructurar la redacción de los apartados 4.1 y 4.2. El equipo ha configurado el entorno en Visual Studio Code, ha validado el dominio con los dos planificadores de referencia y ha revisado íntegramente el código y la documentación.
+
+\begin{pendiente}
+Pendiente de completar con el resto del uso de IA.
+\end{pendiente}
+
+% ---------------------------------------------------------------------------
+% Anexos (no cuentan para la extension)
+% ---------------------------------------------------------------------------
+\clearpage
+\appendix
+\renewcommand{\thesection}{\Alph{section}}
+\section{Capturas de la ejecución de los planificadores}
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{img/punto1_figuraA1.jpg}
+\caption{Salida de los planificadores para el problema inicial: final de la traza de lama-first (izquierda) y traza de BFWS-dual-ff-parser (derecha).}
+\label{fig:p1traza}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{img/punto1_figura2.png}
+\caption{Mapa del problema inicial.}
+\label{fig:p1mapa}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{img/punto2_figura3.png}
+\caption{Mapa del caso 2.1: waypoint4 y sus dos conexiones nuevas.}
+\label{fig:p2mapa}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{img/punto3_figura1.png}
+  \caption{Plan de lama-first para el caso 2.1 (20 acciones).}
+  \label{fig:lama21}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{img/punto3_figura2.png}
+  \caption{Plan de BFWS-dual-ff-parser para el caso 2.1 (20 acciones).}
+  \label{fig:bfws21}
+\end{minipage}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{img/punto3_figura3.png}
+  \caption{Plan de lama-first para el caso 2.2 (40 acciones). Abajo, las acciones de cada rover.}
+  \label{fig:lama22}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{img/punto3_figura4.png}
+  \caption{Plan de BFWS-dual-ff-parser para el caso 2.2 (45 acciones). Abajo, las acciones de cada rover.}
+  \label{fig:bfws22}
+\end{minipage}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\textwidth]{img/punto4_plan.png}
+\caption{Plan de lama-first para el caso de prueba de la parte 4 (18 acciones). Abajo, las acciones de cada rover.}
+\label{fig:plan4}
+\end{figure}
+
+
+\section{Operador tow-lander}
+
+\begin{singlespace}
+\begin{lstlisting}
+(:action tow-lander
+ :parameters (?r1 ?r2 - rover ?l - lander ?y ?z - waypoint
+              ?b1 - battery ?bmax1 ?bcur1 ?bnext1 - blevel
+              ?b2 - battery ?bmax2 ?bcur2 ?bnext2 - blevel)
+ :precondition (and (not (= ?r1 ?r2))
+                    (at ?r1 ?y) (at ?r2 ?y) (at_lander ?l ?y)
+                    (available ?r1) (available ?r2)
+                    (visible ?y ?z) (can_traverse ?r1 ?y ?z) (can_traverse ?r2 ?y ?z)
+                    (battery_installed ?r1 ?b1 ?bmax1 ?bcur1) (lower ?bnext1 ?bcur1)
+                    (battery_installed ?r2 ?b2 ?bmax2 ?bcur2) (lower ?bnext2 ?bcur2))
+ :effect (and (not (at ?r1 ?y)) (at ?r1 ?z)
+              (not (at ?r2 ?y)) (at ?r2 ?z)
+              (not (at_lander ?l ?y)) (at_lander ?l ?z)
+              (not (battery_installed ?r1 ?b1 ?bmax1 ?bcur1))
+              (battery_installed ?r1 ?b1 ?bmax1 ?bnext1)
+              (not (battery_installed ?r2 ?b2 ?bmax2 ?bcur2))
+              (battery_installed ?r2 ?b2 ?bmax2 ?bnext2)))
+\end{lstlisting}
+\end{singlespace}
+
+\end{document}

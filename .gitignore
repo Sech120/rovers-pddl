@@ -1,0 +1,12 @@
+# Auxiliares de LaTeX (latexmk los deja en informe/build/)
+informe/build/
+*.synctex.gz
+*.fdb_latexmk
+*.fls
+*.aux
+*.log
+*.xdv
+*.out
+
+# Ficheros temporales de Word
+~$*.docx

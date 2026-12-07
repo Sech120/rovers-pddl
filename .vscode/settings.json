@@ -1,0 +1,21 @@
+{
+  // LaTeX Workshop: compila informe/memoria.tex con latexmk, que lee
+  // informe/latexmkrc (XeLaTeX, PDF en entrega/, auxiliares en informe/build/).
+  "latex-workshop.latex.recipes": [
+    {
+      "name": "latexmk (XeLaTeX, PDF en entrega/)",
+      "tools": ["latexmk-entrega"]
+    }
+  ],
+  "latex-workshop.latex.tools": [
+    {
+      "name": "latexmk-entrega",
+      "command": "latexmk",
+      "args": ["-interaction=nonstopmode", "-file-line-error", "%DOC%"],
+      "env": {}
+    }
+  ],
+  "latex-workshop.latex.outDir": "%DIR%/../entrega",
+  "latex-workshop.latex.rootFile.doNotPrompt": true,
+  "latex-workshop.view.pdf.viewer": "tab"
+}

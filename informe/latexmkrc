@@ -1,0 +1,8 @@
+# Configuracion de latexmk para la memoria.
+# Compila con XeLaTeX (la plantilla usa fontspec y la fuente Carlito) y deja:
+#   - el PDF final en ../entrega/memoria.pdf
+#   - los ficheros auxiliares (.aux, .log, .xdv, .synctex...) en build/
+$pdf_mode = 5;            # 5 = xelatex -> xdv -> pdf
+$out_dir  = '../entrega';
+$aux_dir  = 'build';
+$emulate_aux = 1;
